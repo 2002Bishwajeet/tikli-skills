@@ -37,7 +37,7 @@ Without the second tag, watchOS lays the page out 320 px wide and shrinks it, an
 | 208 x 248 (46 mm) | about 187 x 204 |
 
 - The page fills the screen. The app's back button sits top left and the clock top right, over the page. Start content at `max(44px, env(safe-area-inset-top))` [Sim for 44 px; the inset value is Unproven].
-- On the left the button reaches lower: at 208 x 248 it covers 15 to 50 px across and 18 to 53 px down [Sim]. So start text on the left, and cards as wide as the page, at about 56 on that size. The smaller sizes aren't measured; 48 fits what `check.mjs` draws at 162.
+- On the left the button reaches lower: at 208 x 248 it covers 15 to 50 px across and 18 to 53 px down [Sim]. So start text on the left, and cards as wide as the page, at about 56 on that size. At 162 x 197 it ends at 40, so 44 is enough there [Sim]. We haven't measured 184 x 224.
 - Once the page scrolls, its text passes behind the clock and the back button, and watchOS 26 blurs it there. A page can't turn that off [Sim]. Use a black ground: the blur hardly shows and the white clock stays readable. On a light page the clock is hard to read.
 - If everything fits on one screen, nothing scrolls and nothing blurs. Aim for that first.
 - Don't cover the top with a `position: fixed` or `sticky` bar. In our test, scrolled by script, neither stayed in place [Sim].
