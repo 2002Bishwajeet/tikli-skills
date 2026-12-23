@@ -39,4 +39,8 @@ Most facts in the watch skill say where they come from: Apple's documentation, W
 
 If you're an AI assistant, start with [llms.txt](llms.txt).
 
+## License
+
+[MIT](LICENSE). The name Tikli, the goat and the banner aren't part of it.
+
 <sub>Apple Watch, iPhone and watchOS are trademarks of Apple Inc. Tikli isn't affiliated with Apple.</sub>
