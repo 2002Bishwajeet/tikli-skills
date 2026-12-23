@@ -1,0 +1,38 @@
+# Tikli skills
+
+> Three skills for making web pages that work on Apple Watch and in Tikli's iPhone widgets. Tikli is an iPhone and Apple Watch app that opens a web address or pasted HTML in WebKit on the watch.
+
+Pick by what the person wants:
+
+- A page, small app or existing website on the watch: read `skills/watch-web-design/SKILL.md`, then copy `skills/watch-web-design/assets/starter.html`.
+- The same page as a small Home Screen widget: read the watch skill first, then `skills/home-screen-widget-pages/SKILL.md`.
+- The Lock Screen: read `skills/lock-screen-widget-pages/SKILL.md`. Only the icon and the name show there.
+- A native SwiftUI or WidgetKit app: these skills don't cover it.
+
+If you read nothing else:
+
+- Put both tags in the head. Without the second, watchOS lays the page out 320 px wide and shrinks it:
+  `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`
+  `<meta name="disabled-adaptations" content="watch">`
+- Design for 162 x 197, 184 x 224 and 208 x 248 CSS px. Keep the top 44 px empty: the back button and the clock sit there. The button reaches lower, so at 208 x 248 start text on the left and full-width cards at 56.
+- One job per page, one column, black ground, system font, buttons at least 44 px tall.
+- WebAssembly, service workers, web fonts, `alert()` and `confirm()` don't work.
+- Save after every tap, and take time from the clock. The page can stop at any moment.
+- Run `skills/watch-web-design/scripts/check.mjs` on the page and look at every picture. Then tell the person what you did not test on a real watch.
+
+## Skills
+
+- [watch-web-design](https://raw.githubusercontent.com/2002Bishwajeet/tikli-skills/main/skills/watch-web-design/SKILL.md): layout, touch, text entry, limits, testing
+- [home-screen-widget-pages](https://raw.githubusercontent.com/2002Bishwajeet/tikli-skills/main/skills/home-screen-widget-pages/SKILL.md): pages that read well as a saved picture
+- [lock-screen-widget-pages](https://raw.githubusercontent.com/2002Bishwajeet/tikli-skills/main/skills/lock-screen-widget-pages/SKILL.md): icon and name
+
+## Files
+
+- [starter.html](https://raw.githubusercontent.com/2002Bishwajeet/tikli-skills/main/skills/watch-web-design/assets/starter.html): one page to copy
+- [check.mjs](https://raw.githubusercontent.com/2002Bishwajeet/tikli-skills/main/skills/watch-web-design/scripts/check.mjs): pictures at three watch sizes and a list of problems
+
+## More
+
+- [Tea timer](https://raw.githubusercontent.com/2002Bishwajeet/tikli-skills/main/examples/tea-timer.html): a page made with the watch skill
+- [Finished examples](https://gettikli.app/examples): six small apps, each one HTML file
+- [Everything in one file](https://gettikli.app/llms-full.txt)

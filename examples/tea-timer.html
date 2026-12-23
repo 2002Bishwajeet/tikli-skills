@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="disabled-adaptations" content="watch">
+<title>Tea timer</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #000;
+    --cup: #11241a;
+    --text: #f3f8f4;
+    --muted: #a8bfb0;
+    --accent: #64d290;
+    --ink: #022f18;
+    --top: max(48px, env(safe-area-inset-top)); /* back button and clock */
+    --side: max(8px, min(5vw, 12px));
+    --round: clamp(28px, 19vw, 42px); /* follows the corners of the screen */
+    --room: min(100vh - var(--top) - var(--side), 220px);
+  }
+  @media (min-height: 220px) { :root { --top: max(56px, env(safe-area-inset-top)); } } /* the button reaches lower here */
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  body {
+    max-width: 240px;
+    margin: 0 auto;
+    padding: var(--top) var(--side) var(--side);
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.25 system-ui, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  button {
+    border: 0;
+    font: inherit;
+    color: inherit;
+    touch-action: manipulation; /* or two quick taps count as one double-tap */
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:active { transform: scale(.97); }
+  .spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* Choosing: one cup, cut into slices. */
+  .teas { display: grid; grid-auto-rows: minmax(45px, 1fr); gap: 3px; min-height: var(--room); }
+  .teas button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 16px 4px 20px;
+    border-radius: 8px;
+    background: var(--cup);
+    text-align: left;
+  }
+  .teas button:nth-child(1 of :not([hidden])) { border-top-left-radius: 18px; border-top-right-radius: 18px; }
+  .teas button:last-child { border-bottom-left-radius: var(--round); border-bottom-right-radius: var(--round); }
+  .teas b { display: block; font-size: clamp(17px, 9.5vw, 20px); font-weight: 600; line-height: 1.15; }
+  .teas small { display: block; font-size: clamp(13px, 7vw, 15px); line-height: 1.2; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .teas svg { flex: none; width: 18px; height: 18px; fill: var(--accent); }
+  .teas .usual { background: var(--accent); color: var(--ink); }
+  .teas .usual small { color: inherit; }
+  .teas .usual svg { fill: currentColor; }
+
+  /* Steeping: the tea rises in the cup. Full means ready. */
+  .cup {
+    position: relative;
+    height: var(--room);
+    border-radius: 18px 18px var(--round) var(--round);
+    overflow: hidden;
+    background: var(--cup);
+  }
+  .layer {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 10px calc(clamp(44px, 25vw, 52px) + 10px);
+    text-align: center;
+  }
+  .tea { background: var(--accent); color: var(--ink); clip-path: inset(var(--air, 100%) 0 0); }
+  .name { font-size: clamp(16px, 9vw, 19px); font-weight: 600; line-height: 1.15; }
+  .big { font-size: clamp(46px, 29vw, 60px); font-weight: 600; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .ready .big { font-size: clamp(40px, 25vw, 52px); }
+  .note { font-size: clamp(13px, 7vw, 15px); line-height: 1.2; }
+  .cup button {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    height: clamp(44px, 25vw, 52px);
+    border-radius: calc(var(--round) - 8px);
+    background: #000;
+    font-size: 17px;
+    font-weight: 600;
+  }
+  @media (prefers-reduced-motion: no-preference) { button { transition: transform .12s ease-out; } }
+</style>
+
+<h1 class="spoken">Tea timer</h1>
+<p class="spoken" role="status" id="spoken"></p>
+
+<div class="teas" id="teas" hidden>
+  <button id="undo"><span><b>Undo stop</b><small id="undoLeft"></small></span><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M7 2v3.5h3.5a5.25 5.25 0 0 1 0 10.5H5v-2.2h5.5a3.05 3.05 0 0 0 0-6.1H7v3.5L1.5 6.6z"/></svg></button>
+</div>
+
+<div class="cup" id="cup" hidden>
+  <div class="layer"><p class="name"></p><p class="big"></p><p class="note"></p></div>
+  <div class="layer tea" id="tea" aria-hidden="true"><p class="name"></p><p class="big"></p><p class="note"></p></div>
+  <button id="main"></button>
+</div>
+
+<script>
+  const MIN = 60000;
+  const TEAS = { green: ['Green tea', 3], black: ['Black tea', 4], herbal: ['Herbal tea', 6] };
+  const $ = id => document.getElementById(id);
+  const write = (part, text) => document.querySelectorAll('.' + part).forEach(e => { if (e.textContent !== text) e.textContent = text; });
+  const clock = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+  // end: when the tea is ready. stopped: the end of a timer that was just stopped, kept for Undo.
+  let state = { tea: 'green', end: 0, stopped: 0 };
+  try { state = { ...state, ...JSON.parse(localStorage.getItem('tea-timer')) }; } catch {}
+  if (!TEAS[state.tea]) state = { tea: 'green', end: 0, stopped: 0 };
+
+  let saved = true, view, changedAt = -Infinity, timer;
+
+  function update(change) {
+    Object.assign(state, change);
+    try { localStorage.setItem('tea-timer', JSON.stringify(state)); saved = true; }
+    catch { saved = false; }
+    render();
+  }
+
+  // The second tap of a double tap must not land on the next screen.
+  const onTap = (button, action) => { button.onclick = () => { if (performance.now() - changedAt > 900) action(); }; };
+
+  for (const [id, [name, minutes]] of Object.entries(TEAS)) {
+    const row = document.createElement('button');
+    row.dataset.tea = id;
+    row.innerHTML = `<span><b>${name}</b><small>${minutes} min</small></span><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 3.2c0-1 1-1.6 1.9-1.1l9.2 5.8c.8.5.8 1.7 0 2.2l-9.2 5.8c-.9.5-1.9-.1-1.9-1.1z"/></svg>`;
+    row.setAttribute('aria-label', `Start ${name.toLowerCase()}, ${minutes} minutes`);
+    onTap(row, () => update({ tea: id, end: Date.now() + minutes * MIN, stopped: 0 }));
+    $('teas').append(row);
+  }
+  onTap($('undo'), () => update({ end: state.stopped, stopped: 0 }));
+  onTap($('main'), () => update(view === 'steeping' ? { end: 0, stopped: state.end } : { end: 0 }));
+
+  // Where the tea stands, in px from the top. It skips over the two small lines so they stay easy to read.
+  function surface(left) {
+    const cup = $('cup').getBoundingClientRect();
+    let y = cup.height * left;
+    for (const line of $('cup').querySelectorAll('.layer:first-child :is(.name, .note)')) {
+      const r = line.getBoundingClientRect(), top = r.top - cup.top, bottom = r.bottom - cup.top;
+      if (y > top && y < bottom) y = y > (top + bottom) / 2 ? bottom : top;
+    }
+    return y;
+  }
+
+  function render() {
+    const now = Date.now(), left = state.end - now, [name, minutes] = TEAS[state.tea];
+    const next = left > 0 ? 'steeping'
+      : -left < 60 * MIN ? 'ready' // an hour later it is a new cup
+      : state.stopped > now ? 'undo' : 'choose';
+
+    if (next !== view) {
+      if (view) changedAt = performance.now();
+      if (view) $('spoken').textContent = { steeping: `${name}, ${minutes} minutes`, ready: `${name} is ready` }[next] || 'Choose a tea';
+      view = next;
+      const cup = view === 'steeping' || view === 'ready';
+      $('teas').hidden = cup;
+      $('cup').hidden = !cup;
+      $('cup').classList.toggle('ready', view === 'ready');
+      $('undo').hidden = view !== 'undo';
+      $('main').textContent = view === 'ready' ? 'Done' : 'Stop';
+      for (const row of document.querySelectorAll('[data-tea]')) row.classList.toggle('usual', row.dataset.tea === state.tea);
+      scrollTo(0, 0);
+    }
+
+    write('name', saved || view !== 'steeping' ? name : 'Not saved');
+    if (view === 'steeping') {
+      write('big', clock(left));
+      write('note', saved ? 'Ready at ' + new Date(state.end).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'Keep this open');
+      $('tea').style.setProperty('--air', surface(Math.min(1, left / (minutes * MIN))) + 'px');
+    } else if (view === 'ready') {
+      const ago = Math.floor(-left / MIN);
+      write('big', 'Ready');
+      write('note', ago ? `${ago} min ago` : 'Take out the tea');
+      $('tea').style.setProperty('--air', '0px');
+    } else if (view === 'undo') {
+      $('undoLeft').textContent = clock(state.stopped - now) + ' left';
+    }
+
+    clearTimeout(timer);
+    const target = view === 'steeping' ? left : state.stopped - now;
+    if (view !== 'choose') timer = setTimeout(render, target > 0 ? target % 1000 + 5 : 1000);
+  }
+
+  // The page stops when the wrist drops. The clock doesn't.
+  document.addEventListener('visibilitychange', render);
+  addEventListener('pageshow', render);
+  render();
+</script>
+</html>
