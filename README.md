@@ -29,7 +29,7 @@ You don't need the installer. You can paste a `SKILL.md` into a chat instead, wi
 
 ## Getting the page onto a watch
 
-There is no Safari on the watch, so another app has to open the page. We wrote these skills for [Tikli](https://gettikli.app), our app for iPhone and Apple Watch, now in beta. You paste a link or the HTML on the iPhone and open it on the watch. The two widget skills only make sense with Tikli. The watch rules should help in any app that shows pages in WebKit.
+There is no Safari on the watch, so another app has to open the page. We wrote these skills for [Tikli](https://gettikli.app), our app for iPhone and Apple Watch, now on the [App Store](https://apps.apple.com/app/id6850813805). You paste a link or the HTML on the iPhone and open it on the watch. The two widget skills only make sense with Tikli. The watch rules should help in any app that shows pages in WebKit.
 
 There are [six finished apps](https://gettikli.app/examples) to try or copy.
 
